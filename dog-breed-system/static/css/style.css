@@ -1,0 +1,56 @@
+body {
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+}
+
+.title-gradient {
+    background: linear-gradient(to right, #2b5876 0%, #4e4376 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-weight: 800;
+}
+
+.submit-btn {
+    background: linear-gradient(to right, #4facfe 0%, #00f2fe 100%);
+    border: none;
+    transition: transform 0.2s, box-shadow 0.2s;
+    font-weight: 600;
+}
+
+.submit-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+}
+
+.card {
+    transition: transform 0.3s ease;
+}
+
+.dog-preview {
+    max-height: 250px;
+    object-fit: contain;
+}
+
+.vaccine-checkbox {
+    width: 1.2rem;
+    height: 1.2rem;
+    margin-right: 10px;
+}
+
+.owner-details {
+    font-size: 1.1rem;
+}
+
+.dog-panel {
+    border-top: 5px solid #ff9a9e;
+}
+
+.owner-panel {
+    border-top: 5px solid #a18cd1;
+}
+
+#loadingSpinner {
+    margin-top: 50px;
+    margin-bottom: 50px;
+}

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dog Breed & Owner Details System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/static/css/style.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<div class="container py-5">
+    <h2 class="text-center mb-4 title-gradient">Dog Breed & Owner Details Extraction System</h2>
+    
+    <!-- Upload Form -->
+    <div class="card shadow-sm mb-5 p-4 border-0 rounded-4" id="uploadCard">
+        <form id="uploadForm" enctype="multipart/form-data">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">Upload Dog Image</label>
+                    <input type="file" class="form-control" id="dogImage" accept="image/jpeg, image/png" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">Upload Aadhaar Card Image</label>
+                    <input type="file" class="form-control" id="aadhaarImage" accept="image/jpeg, image/png" required>
+                </div>
+            </div>
+            <div class="text-center mt-4">
+                <button type="submit" class="btn btn-primary btn-lg px-5 submit-btn">
+                    Identify & Extract
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Spinner -->
+    <div class="text-center d-none" id="loadingSpinner">
+        <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="mt-2 text-muted fw-bold">Processing images with AI models...</p>
+    </div>
+
+    <!-- Errors -->
+    <div class="alert alert-danger d-none" id="errorBox"></div>
+
+    <!-- Results Split Screen Dashboard -->
+    <div class="row d-none" id="resultsDashboard">
+        <!-- Left Panel: Dog Info -->
+        <div class="col-md-6 mb-4">
+            <div class="card shadow border-0 rounded-4 h-100 dog-panel">
+                <div class="card-header bg-secondary text-white rounded-top-4 py-3">
+                    <h5 class="mb-0"><i class="bi bi-heptagon"></i> Dog Information Section</h5>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-3">
+                        <img id="resDogImg" src="" class="img-fluid rounded-3 shadow-sm dog-preview" alt="Dog Image">
+                    </div>
+                    <h4 class="text-center text-primary fw-bold" id="resBreed">Breed Name</h4>
+                    <hr>
+                    <h5 class="fw-bold">Vaccination Checklist:</h5>
+                    <div id="vaccineList" class="mb-3"></div>
+                    <div class="alert alert-warning fw-bold vaccine-warning d-none" id="vaccineWarning">
+                        "Recommended vaccination pending. Please consult nearby veterinary clinic."
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Right Panel: Owner Info -->
+        <div class="col-md-6 mb-4">
+            <div class="card shadow border-0 rounded-4 h-100 owner-panel">
+                <div class="card-header bg-dark text-white rounded-top-4 py-3">
+                    <h5 class="mb-0"><i class="bi bi-person-badge"></i> Owner Information Section</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group list-group-flush owner-details mb-4">
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span class="text-muted">Owner Name:</span>
+                            <span class="fw-bold fs-5" id="resOwnerName"></span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span class="text-muted">Gender:</span>
+                            <span class="fw-bold" id="resOwnerGender"></span>
+                        </li>
+                        <li class="list-group-item">
+                            <span class="text-muted d-block mb-1">Extracted Address:</span>
+                            <p class="fw-bold mb-0 text-break" id="resAddress"></p>
+                        </li>
+                    </ul>
+                    
+                    <div class="d-grid mt-auto">
+                        <a href="#" id="resMapLink" target="_blank" class="btn btn-success btn-lg">
+                            <i class="bi bi-geo-alt"></i> Open Owner Location in Maps
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="/static/js/script.js"></script>
+</body>
+</html>
