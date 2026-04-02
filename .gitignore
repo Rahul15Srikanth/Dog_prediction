@@ -1,0 +1,19 @@
+# Virtual Environment
+raul/
+venv/
+__pycache__/
+*.pyc
+
+# Environment Variables
+.env
+
+# Database
+Dog_prediction/dog-breed-system/database/*.db
+
+# Uploads
+Dog_prediction/dog-breed-system/uploads/*
+!Dog_prediction/dog-breed-system/uploads/.gitkeep
+
+# OS Files
+.DS_Store
+Thumbs.db

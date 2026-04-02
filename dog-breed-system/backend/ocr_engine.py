@@ -1,95 +1,82 @@
-import easyocr
-import re
+import os
+import base64
+import json
+from groq import Groq
+from dotenv import load_dotenv
 
-reader = easyocr.Reader(['en'], gpu=False)
+# Load environment variables from .env file
+load_dotenv()
+
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+MODEL_NAME = "meta-llama/llama-4-scout-17b-16e-instruct"
+FALLBACK_MODEL = "llama-3.2-11b-vision-preview"
+
+def encode_image(image_path):
+    with open(image_path, "rb") as image_file:
+        return base64.b64encode(image_file.read()).decode('utf-8')
 
 def extract_owner_details(image_path):
     """
-    Extracts Owner Name, Address, and Gender from Aadhaar Card image
-    Extremely robust against noisy instruction paragraphs, empowered by highly accurate EasyOCR.
+    Extracts Owner Name, Address, and Gender from Aadhaar Card image using Groq Llama-4-Scout.
     """
-    result = reader.readtext(image_path, detail=0)
-    
-    # NEW SEMANTIC SEPARATION LAYER: 
-    # Aggressively discard lines packed with instruction-style noise buzzwords
-    noise_keywords = [
-        'should', 'updated', 'enrollment', 'helps', 'avail', 'various', 'government',
-        'benefit', 'keep', 'mobile', 'feature', 'lock', 'unlock', 'biometric',
-        'security', 'using', 'entities', 'consent', 'authority', 'download', '1947', 'uidai',
-        'enrolmeni', 'govemment', 'beneliis', 'doxnload', 'blometncs', 'secunty', 'identification'
-    ]
-    
-    clean_lines = []
-    for line in result:
-        words = line.lower().split()
-        match_count = sum(1 for w in words if any(noise in w for noise in noise_keywords))
-        
-        # Discard line if it contains heavily instructional rhetoric
-        if match_count >= 1 and len(words) > 5:
-            continue
-        elif match_count >= 2:
-            continue
-            
-        clean_lines.append(line)
-        
-    raw_text = " ".join(clean_lines)
-    
-    name = "Not Found"
-    gender = "Not Found"
-    address = ""
-    
-    # 1. Gender Extraction
-    if re.search(r'\b(FEMALE|Female|female)\b', raw_text):
-        gender = "Female"
-    elif re.search(r'\b(MALE|Male|male)\b', raw_text):
-        gender = "Male"
-        
-    # 2. Address Extraction: Slice off the massive instruction blocks
-    address_chunk = raw_text
-    
-    split_keywords = ['Authority of India', 'GOVERNMENT OF INDIA', 'help@uidai', 'enrollment', '1947', 'Unique Identification']
-    
-    for kw in split_keywords:
-        if re.search(kw, address_chunk, re.IGNORECASE):
-            address_chunk = re.split(kw, address_chunk, flags=re.IGNORECASE)[-1]
-            
-    # Check if there's an explicit "Address:" label in the chunk
-    address_match = re.search(r'(Address|ADD|S/O|D/O|W/O|C/O)[\s:]*(.*?\d{6})', address_chunk, re.IGNORECASE)
-    if address_match:
-        address = address_match.group(2).strip()
-    else:
-        # Fallback: Just take all text up to the PIN code in our highly filtered chunk
-        pin_match = re.search(r'(.*?)(\d{6})', address_chunk)
-        if pin_match:
-            address = pin_match.group(1).strip() + " " + pin_match.group(2)
-        else:
-            address = address_chunk
+    if not GROQ_API_KEY:
+        return {
+            "name": "Error",
+            "gender": "Error",
+            "dob": "Error",
+            "address": "GROQ_API_KEY not found in environment."
+        }
 
-    # Remove noise artifacts from the extracted Address
-    if address:
-        address = re.sub(r'\b(DOB|Year of Birth|YOB|MALE|FEMALE|Male|Female|\d{2}/\d{2}/\d{4})\b', '', address, flags=re.IGNORECASE)
-        address = re.sub(r'[^A-Za-z0-9\s,\.\-/#]', '', address)
-        address = re.sub(r'\s+', ' ', address).strip()
-        
-    # 3. Name Extraction
-    name_match = re.search(r'([A-Z][a-zA-Z\s]+?)\s+(?:DOB|Year of Birth|YOB|Male|Female)', raw_text, re.IGNORECASE)
-    if name_match:
-        possible_name = name_match.group(1).strip()
-        possible_name = re.sub(r'\d+', '', possible_name).strip()
-        if len(possible_name) > 3 and not re.search(r'(GOV|INDIA|GOVERMENT|GOVERNMENT)', possible_name, re.IGNORECASE):
-            name = possible_name
-            
-    if name == "Not Found" and len(result) > 1:
-        for line in result:
-            upper_line = line.upper()
-            if 'GOV' not in upper_line and 'INDIA' not in upper_line and len(line) > 3:
-                if re.match(r'^[A-Za-z\s\.]+$', line):
-                    name = line
-                    break
-
-    return {
-        "name": name,
-        "gender": gender,
-        "address": address
+    client = Groq(api_key=GROQ_API_KEY)
+    base64_image = encode_image(image_path)
+    
+    prompt = """
+    Identify and extract information from this Aadhaar card image.
+    If the image contains both sides or just one side, extract everything available.
+    Provide the details in this exact JSON format:
+    {
+        "name": "Full Name",
+        "gender": "Male or Female",
+        "dob": "DD/MM/YYYY",
+        "address": "Full Address with PIN code"
     }
+    If the address is in Tamil or another language, transliterate it to English.
+    If a field is missing, use "Not Found". Only return valid JSON.
+    """
 
+    def try_extract(model):
+        chat_completion = client.chat.completions.create(
+            messages=[
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": prompt},
+                        {
+                            "type": "image_url",
+                            "image_url": {
+                                "url": f"data:image/jpeg;base64,{base64_image}",
+                            },
+                        },
+                    ],
+                }
+            ],
+            model=model
+        )
+        content = chat_completion.choices[0].message.content
+        json_start = content.find('{')
+        json_end = content.rfind('}') + 1
+        return json.loads(content[json_start:json_end])
+
+    try:
+        return try_extract(MODEL_NAME)
+    except Exception as e:
+        print(f"Primary model failed, trying fallback: {str(e)}")
+        try:
+            return try_extract(FALLBACK_MODEL)
+        except Exception as fe:
+            return {
+                "name": "Error",
+                "gender": "Error",
+                "dob": "Error",
+                "address": f"All models failed: {str(fe)}"
+            }
